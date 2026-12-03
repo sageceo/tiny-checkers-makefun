@@ -1,138 +1,120 @@
-import json,os,sys,urllib.request as u,urllib.error as e,time
-E=os.environ.get("MAKEFUN_ENV_URL")or sys.exit("MAKEFUN_ENV_URL")
-F="abcdefgh"
-def P(p,b):
- r=u.Request(E+p,data=json.dumps(b).encode(),headers={"content-type":"application/json"})
+import os,sys,json,urllib.request as u
+U=os.environ["MAKEFUN_ENV_URL"]
+def P(p,d):
+ q=u.Request(U+p,json.dumps(d).encode(),{"Content-Type":"application/json"})
  try:
-  with u.urlopen(r)as x:return json.load(x)
- except e.HTTPError as x:sys.exit(f"{p}: HTTP {x.code} {x.read().decode(errors='replace')}")
-D=[[-1]*4 for _ in[0]*32]
+  with u.urlopen(q,timeout=9)as r:return json.load(r)
+ except Exception:return{}
+def ix(r,f):return r*4+f//2 if 0<=r<8 and 0<=f<8 and(r+f)%2==0 else-1
+N=[[]for _ in range(32)];J=[[]for _ in range(32)]
 for i in range(32):
- r=i//4;f=(i%4)*2+r%2
- for k,(dr,df)in enumerate(((-1,-1),(-1,1),(1,-1),(1,1))):
-  nr,nf=r+dr,f+df
-  if 0<=nr<8 and 0<=nf<8 and(nr+nf)%2==0:D[i][k]=nr*4+nf//2
-def S(p):
- u=p.split();return list(u[0]),u[1],int(u[2])
-def M(b,f,t):
- b=b[:];p=b[f];b[f]=".";b[t]=p
- if p=="b"and t>=28:b[t]="B"
- if p=="w"and t<=3:b[t]="W"
- return b
-def J(f,t):return next((j for j in D[f] if j>=0 and t in D[j]),f)
-def G(b,s):
- e=s=="b";o="wW"if e else"bB";m=[];c=[]
+ r,f=i//4,(i%4)*2+i//4%2
+ for a in(-1,1):
+  for b in(-1,1):
+   j=ix(r+a,f+b);l=ix(r+2*a,f+2*b)
+   if j>=0:N[i].append(j)
+   if l>=0:J[i].append((j,l))
+def G(b,s,z=0):
+ m='bB'if s=='b'else'wW';o='wW'if s=='b'else'bB';w=1 if s=='b'else-1;c=[]
+ def X(p,d,pc):
+  k=p[-1];f=0;g=pc.isupper()
+  for j,l in J[k]:
+   if(g or j//4-k//4==w)and d[j]in o and d[l]=='.':
+    f=1;n=d[:];n[k]='.';n[j]='.';n[l]=pc
+    if pc=='b'and l>=28:n[l]='B';c.append(p+[l])
+    elif pc=='w'and l<=3:n[l]='W';c.append(p+[l])
+    else:X(p+[l],n,pc)
+  if not f and len(p)>1:c.append(p)
  for i,pc in enumerate(b):
-  if pc not in("bB"if e else"wW"):continue
-  k=pc.isupper()
-  for d in range(4):
-   j=D[i][d]
-   if j==-1:continue
-   if b[j]==".":
-    if k:m+=[[i,j]]
-    elif e and j>i:m+=[[i,j]]
-    elif not e and j<i:m+=[[i,j]]
-  for d in range(4):
-   j=D[i][d]
-   if j==-1:continue
-   l=D[j][d]
-   if l==-1:continue
-   if b[j]in o and b[l]==".":
-    if k:c+=[[i,l]]
-    elif e and l>i:c+=[[i,l]]
-    elif not e and l<i:c+=[[i,l]]
- if c:
-  C=[]
-  def X(p,bd,pc):
-   l=p[-1];f=0
-   for d in range(4):
-    j=D[l][d]
-    if j==-1:continue
-    k=D[j][d]
-    if k==-1:continue
-    if bd[j]in o and bd[k]==".":
-     if pc.isupper():pass
-     elif e and k>l:pass
-     elif not e and k<l:pass
-     else:continue
-     f=1;nb=bd[:];nb[l]=nb[j]=".";nb[k]=pc
-     if pc=="b"and k>=28:nb[k]="B"
-     if pc=="w"and k<=3:nb[k]="W"
-     if nb[k]==pc:X(p+[k],nb,pc)
-     else:C.append(p+[k])
-   if not f:C.append(p)
-  for i in{m[0]for m in c}:X([i],b,b[i])
-  return C
- return m
-def V(b):
- v=0
+  if pc in m:X([i],b,pc)
+ if c:return c
+ if z:return[]
+ q=[]
  for i,pc in enumerate(b):
-  if pc==".":continue
-  w=100 if pc.islower()else 140;r=i//4
-  if pc in"bB":v+=w+(7-r)*3+(3 if i in(0,3,28,31)else 0)
-  else:v-=w+r*3+(3 if i in(0,3,28,31)else 0)
+  if pc in m:
+   for j in N[i]:
+    if(pc.isupper()or j//4-i//4==w)and b[j]=='.':q.append((i,j))
+ return q
+def M(b,v):
+ n=b[:];p=n[v[0]];n[v[0]]='.';f=v[0]
+ for t in v[1:]:
+  if t not in N[f]:
+   for j in N[f]:
+    if t in N[j]:n[j]='.'
+  f=t
+ n[v[-1]]=p
+ if p=='b'and v[-1]>=28:n[v[-1]]='B'
+ if p=='w'and v[-1]<=3:n[v[-1]]='W'
+ return n
+def E(b):
+ s=0
+ for i,pc in enumerate(b):
+  if pc=='b':s+=100+i//4*5
+  elif pc=='B':s+=280
+  elif pc=='w':s-=135-i//4*5
+  elif pc=='W':s-=280
+ return s
+L=4000;C=[0];H=[0];T={}
+def Q(b,s,a,be):
+ if C[0]>=L:H[0]=1;return 0
+ C[0]+=1
+ t=E(b)if s=='b'else-E(b)
+ if t>=be:return be
+ if t>a:a=t
+ for v in G(b,s,1):
+  x=-Q(M(b,v),'w'if s=='b'else'b',-be,-a)
+  if x>=be:return be
+  if x>a:a=x
+ return a
+def A(b,s,d,a,be):
+ if C[0]>=L:H[0]=1;return 0
+ C[0]+=1
+ if d==0:return Q(b,s,a,be)
+ k=(tuple(b),s,d)
+ if k in T:return T[k]
+ ms=G(b,s)
+ if not ms:return-9999-d
+ ms.sort(key=len,reverse=True)
+ v=-99999
+ for mv in ms:
+  x=-A(M(b,mv),'w'if s=='b'else'b',d-1,-be,-a)
+  if x>v:v=x
+  if v>a:a=v
+  if a>=be:break
+ T[k]=v
  return v
-TT={};nodes=0;L=4000
-def Q(b,s,a,b_,d):
- global nodes;nodes+=1
- if nodes>=L or d>=20:return V(b)if s=="b"else -V(b)
- h=hash("".join(b)+s)
- if h in TT and TT[h][1]>=d:return TT[h][0]
- mv=G(b,s)
- if not mv:return -10000 if s=="b"else 10000
- vs=V(b)if s=="b"else -V(b)
- if vs>=b_:return vs
- a=max(a,vs)
- for m in mv:
-  nb=b[:];f=m[0]
-  for t in m[1:]:
-   if t not in D[f]:nb[J(f,t)]="."
-   f=t
-  nb=M(nb,m[0],m[-1])
-  sc=-Q(nb,"w"if s=="b"else"b",-b_,-a,d+1)
-  if sc>a:a=sc
-  if a>=b_:break
- TT[h]=(a,d);return a
-def A(b,s,d):
- global nodes;nodes+=1
- if nodes>=L:return (V(b)if s=="b"else -V(b)),0
- mv=G(b,s)
- if not mv:return (-10000 if s=="b"else 10000),0
- if d==0:return Q(b,s,-10000,10000,0),mv[0]
- a=-10000;bm=0
- for m in mv:
-  nb=b[:];f=m[0]
-  for t in m[1:]:
-   if t not in D[f]:nb[J(f,t)]="."
-   f=t
-  nb=M(nb,m[0],m[-1])
-  sc=-A(nb,"w"if s=="b"else"b",d-1)[0]
-  if sc>a:a=sc;bm=m
-  if a>=10000:break
- return a,bm
-
-# Speed test
-if __name__=="__main__"and"test"in sys.argv:
- b=["b","b","b","b","b","b","b","b","b","b","b","b",".",".",".",".",".",".",".",".","w","w","w","w","w","w","w","w","w","w","w","w"]
- s="b";total=0;t0=time.time()
- for _ in range(100):
-  nodes=0;TT.clear();A(b,s,6)
-  total+=nodes
- t1=time.time()
- print(f"nodes/sec: {total/(t1-t0):.0f}",file=sys.stderr)
- sys.exit(0)
-
+def B(b,s):
+ ms=G(b,s)
+ if not ms:return None
+ if len(ms)==1:return ms[0]
+ ms.sort(key=len,reverse=True);T.clear();C[0]=0;bm=ms[0]
+ for d in range(1,40):
+  H[0]=0;a=-99999;mv=bm
+  for v in ms:
+   x=-A(M(b,v),'w'if s=='b'else'b',d-1,-99999,99999)
+   if x>a:a=x;mv=v
+  if H[0]:break
+  bm=mv
+ return bm
+def S(i):return chr(97+(i%4)*2+i//4%2)+str(i//4+1)
+def V(v):return''.join(S(i)for i in v)
+if len(sys.argv)>1 and sys.argv[1]=='test':
+ import time
+ b=list('bbbbbbbbbbbb........wwwwwwwwwwww');t=time.time();n=0
+ for _ in range(20):B(b,'b');n+=C[0]
+ print('nodes/sec',n/(time.time()-t))
+ sys.exit()
 while 1:
- g=P("/game",{})
- if g["status"]=="done":break
- while g["status"]=="your_move":
-  b,s,c=S(g["position"]);nodes=0;TT.clear();mv=0
-  for d in range(1,50):
-   sc,m=A(b,s,d)
-   if nodes<L:mv=m
-   else:break
-  if not mv:mv=g["legal_moves"][0]
-  else:mv="".join(F[(x%4)*2+(x//4)%2]+str(x//4+1)for x in mv)
-  g=P("/move",{"game":g["game"],"move":mv})
- print(f"game {g['game']}: {g['outcome']} by {g['reason']}",file=sys.stderr)
-print(f"done: {g.get('wins')} won, {g.get('draws')} drawn, {g.get('losses')} lost",file=sys.stderr)
+ g=P('/game',{})
+ if not g or g.get('status')=='done':break
+ if g.get('status')=='over':continue
+ p=g.get('position','')
+ if len(p)<34:continue
+ b=list(p[:32]);s=p[33];mv=B(b,s)
+ if mv is None:P('/resign',{'game':g.get('game',0)});continue
+ r=P('/move',{'game':g.get('game',0),'move':V(mv)})
+ if not r.get('game'):
+  for v in G(b,s):
+   if v!=mv:
+    r=P('/move',{'game':g.get('game',0),'move':V(v)})
+    if r.get('game'):break
