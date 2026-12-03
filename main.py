@@ -14,12 +14,12 @@ for i in range(32):
   if 0<=nr<8 and 0<=nf<8 and(nr+nf)%2==0:D[i][k]=nr*4+nf//2
 def S(p):
  u=p.split();return list(u[0]),u[1],int(u[2])
-J=lambda a,b:[j for j in D[a]if j>=0 and b in D[j]][0]
 def M(b,f,t):
  b=b[:];p=b[f];b[f]=".";b[t]=p
  if p=="b"and t>=28:b[t]="B"
  if p=="w"and t<=3:b[t]="W"
  return b
+def J(f,t):return next((j for j in D[f] if j>=0 and t in D[j]),f)
 def G(b,s):
  e=s=="b";o="wW"if e else"bB";m=[];c=[]
  for i,pc in enumerate(b):
@@ -55,11 +55,11 @@ def G(b,s):
      elif e and k>l:pass
      elif not e and k<l:pass
      else:continue
-     f=1;nb=bd[:];nb[p[0]]=nb[l]=nb[j]=".";nb[k]=pc;q=pc
-     if pc=="b"and k>=28:nb[k]="B";q="B"
-     if pc=="w"and k<=3:nb[k]="W";q="W"
-     if q!=pc:C.append(p+[k])
-     else:X(p+[k],nb,q)
+     f=1;nb=bd[:];nb[l]=nb[j]=".";nb[k]=pc
+     if pc=="b"and k>=28:nb[k]="B"
+     if pc=="w"and k<=3:nb[k]="W"
+     if nb[k]==pc:X(p+[k],nb,pc)
+     else:C.append(p+[k])
    if not f:C.append(p)
   for i in{m[0]for m in c}:X([i],b,b[i])
   return C
@@ -126,12 +126,11 @@ while 1:
  g=P("/game",{})
  if g["status"]=="done":break
  while g["status"]=="your_move":
-  b,s,c=S(g["position"]);nodes=0;TT.clear();bm=0
+  b,s,c=S(g["position"]);nodes=0;TT.clear();mv=0
   for d in range(1,50):
-   sc,mv=A(b,s,d)
-   if nodes>=L:break
-   bm=mv
-  mv=bm
+   sc,m=A(b,s,d)
+   if nodes<L:mv=m
+   else:break
   if not mv:mv=g["legal_moves"][0]
   else:mv="".join(F[(x%4)*2+(x//4)%2]+str(x//4+1)for x in mv)
   g=P("/move",{"game":g["game"],"move":mv})
